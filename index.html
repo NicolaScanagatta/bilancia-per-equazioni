@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lezione Interattiva: La Bilancia delle Equazioni</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/2.2.1/chartjs-plugin-annotation.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f4f5; /* Zinc 100 */
+            color: #18181b; /* Zinc 900 */
+        }
+        .balance-beam {
+            height: 10px;
+            background-color: #71717a; /* Zinc 500 */
+            border-radius: 5px;
+            transition: transform 0.5s ease-in-out;
+        }
+        .balance-fulcrum {
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 30px solid #71717a; /* Zinc 500 */
+        }
+        .balance-plate {
+            border: 3px solid #a1a1aa; /* Zinc 400 */
+            background-color: #e4e4e7; /* Zinc 200 */
+            min-height: 150px;
+        }
+        .term-box {
+            transition: all 0.5s ease-in-out;
+        }
+        .term-box-x {
+            background-color: #14b8a6; /* Teal 500 */
+            color: white;
+            border: 2px solid #0f766e; /* Teal 700 */
+        }
+        .term-box-known {
+            background-color: #f97316; /* Orange 500 */
+            color: white;
+            border: 2px solid #c2410c; /* Orange 700 */
+        }
+        .param-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #14b8a6;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        .param-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #14b8a6;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 40vh;
+        }
+        @media (min-width: 768px) { .chart-container { height: 400px; } }
+        code {
+            background-color: #e4e4e7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container mx-auto p-4 md-p-8">
+
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-teal-600 mb-2">La Bilancia delle Equazioni</h1>
+            <p class="text-lg text-zinc-600">Un modo interattivo per capire e risolvere le equazioni.</p>
+        </header>
+
+        <main>
+            <section id="concetto" class="mb-16 bg-white p-8 rounded-xl shadow-md">
+                <h2 class="text-3xl font-bold mb-4 text-zinc-800">1. Il Concetto Guida: La Bilancia a Due Piatti</h2>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <p class="mb-4">Un'equazione è come una bilancia in perfetto equilibrio. Il lato sinistro (= piatto sinistro) "pesa" esattamente come il lato destro (= piatto destro).</p>
+                        <p class="mb-4">Il nostro obiettivo è scoprire il valore dell'incognita (`x`), che immaginiamo, insieme ad altri termini noti, all'interno di una <strong class="text-teal-600">scatola chiusa</strong> di cui non conosciamo il peso.</p>
+                        <p>I numeri noti sono invece <strong class="text-orange-600">pesi conosciuti</strong>. Per risolvere l'equazione, dobbiamo manipolare le scatole e i pesi mantenendo la bilancia sempre in equilibrio.</p>
+                    </div>
+                    <div class="flex flex-col items-center justify-center p-4">
+                        <div class="w-full max-w-sm">
+                            <div class="flex justify-between items-end">
+                                <div class="w-2/5 balance-plate rounded-lg flex items-center justify-center p-2"><span class="text-2xl font-bold text-zinc-500">?</span></div>
+                                <div class="w-2/5 balance-plate rounded-lg flex items-center justify-center p-2"><span class="text-2xl font-bold text-zinc-500">?</span></div>
+                            </div>
+                            <div class="balance-beam w-full"></div>
+                            <div class="flex justify-center mt-[-5px]">
+                                <div class="balance-fulcrum"></div>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-sm text-zinc-500">L'equilibrio è la chiave.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="regole" class="mb-16 bg-white p-8 rounded-xl shadow-md">
+                <h2 class="text-3xl font-bold mb-6 text-zinc-800">2. Le Due Regole Inviolabili della Bilancia</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-teal-50 border-2 border-teal-200 p-6 rounded-lg">
+                        <h3 class="text-2xl font-bold mb-3 text-teal-700">Regola 1: Ordine e Pulizia</h3>
+                        <p class="mb-2"><strong>Scopo:</strong> Separare le scatole che contengono la `x` (incognite) dai pesi noti.</p>
+                        <p><strong>Azione:</strong> Sposta tutte le scatole che contengono la `x` su un piatto e tutti i pesi noti sull'altro. Quando un elemento attraversa il centro della bilancia, la sua operazione si inverte: `+` diventa `-` e `-` diventa `+`.</p>
+                    </div>
+                    <div class="bg-orange-50 border-2 border-orange-200 p-6 rounded-lg">
+                        <h3 class="text-2xl font-bold mb-3 text-orange-700">Regola 2: Apertura Equa</h3>
+                        <p class="mb-2"><strong>Scopo:</strong> Scoprire il valore di una singola `x`.</p>
+                        <p><strong>Azione:</strong> Dopo aver applicato la Regola 1, sposta i numeri che moltiplicano o dividono la `x` sull'altro piatto, invertendo di nuovo l'operazione: `*` diventa `/` e `/` diventa `*`.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="esempi" class="bg-white p-8 rounded-xl shadow-md">
+                <h2 class="text-3xl font-bold mb-2 text-zinc-800">3. Esempi Pratici: Risolvi con la Bilancia</h2>
+                <p class="text-zinc-600 mb-6">Scegli un problema per iniziare. Ti guideremo passo dopo passo.</p>
+                <div id="example-buttons" class="flex flex-wrap gap-4 justify-center mb-8">
+                </div>
+
+                <div id="interactive-area" class="hidden">
+                    <div id="problem-narration" class="mb-4 p-5 bg-teal-50 border-l-4 border-teal-500 rounded-r-lg text-zinc-800 text-lg"></div>
+
+                    <details id="solution-details" class="group">
+                        <summary class="list-none flex items-center justify-center cursor-pointer p-3 bg-zinc-200 hover:bg-zinc-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
+                            <span class="font-semibold">Mostra la Soluzione Guidata</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 ml-2 transform group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </summary>
+
+                        <div id="solution-content" class="mt-6">
+                            <div id="balance-solver" class="w-full mb-8">
+                                <div class="text-center mb-4">
+                                    <p id="equation-display" class="text-2xl font-mono p-3 bg-zinc-800 text-white rounded-lg inline-block"></p>
+                                </div>
+                                <div class="flex flex-col items-center justify-center p-4">
+                                    <div class="w-full max-w-3xl">
+                                        <div class="flex justify-between items-start gap-4">
+                                            <div id="plate-left" class="w-1/2 balance-plate rounded-lg flex flex-col gap-2 p-3 items-center justify-center"></div>
+                                            <div id="plate-right" class="w-1/2 balance-plate rounded-lg flex flex-col gap-2 p-3 items-center justify-center"></div>
+                                        </div>
+                                        <div id="balance-beam-interactive" class="balance-beam w-full"></div>
+                                        <div class="flex justify-center mt-[-5px]">
+                                            <div class="balance-fulcrum"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="solver-steps" class="text-center">
+                                <p id="instruction" class="text-lg font-semibold text-teal-700 mb-4"></p>
+                                <div id="step-buttons" class="flex justify-center gap-4"></div>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <section id="superpotere-section" class="bg-white p-8 rounded-xl shadow-md mt-16">
+                <h2 class="text-3xl font-bold mb-2 text-zinc-800">4. Il "Superpotere" delle Formule Generali</h2>
+                <p class="text-zinc-600 mb-6">Dopo aver risolto un problema, possiamo fare un passo in più: creare una formula generale per risolverlo infinite volte. Espandi un esempio per vedere come si fa.</p>
+                <div id="superpower-container" class="space-y-4">
+                    </div>
+            </section>
+
+            <section id="esercizi-casa" class="bg-white p-8 rounded-xl shadow-md mt-16">
+                <h2 class="text-3xl font-bold mb-2 text-zinc-800">5. Esercizi per Casa</h2>
+                <p class="text-zinc-600 mb-8">Prova a risolvere questi problemi impostando l'equazione e usando le regole della bilancia.</p>
+                <div class="space-y-6">
+                    <div class="bg-teal-50 border-l-4 border-teal-500 p-5 rounded-r-lg">
+                        <h3 class="font-bold text-lg text-teal-800 mb-2">📱 Il Piano Tariffario del Cellulare</h3>
+                        <p class="text-zinc-700 mb-3">Il tuo piano tariffario costa 7€ fissi al mese. Le telefonate all'estero, però, si pagano a parte: 50 centesimi (0,50€) per ogni minuto di conversazione. Questo mese la bolletta è stata di 9,50€. Quanti minuti hai parlato con l'estero?</p>
+                        <p class="font-mono bg-zinc-200 p-2 rounded inline-block"><strong>Equazione da risolvere:</strong> 0.50 * x + 7 = 9.50</p>
+                    </div>
+                    <div class="bg-teal-50 border-l-4 border-teal-500 p-5 rounded-r-lg">
+                        <h3 class="font-bold text-lg text-teal-800 mb-2">📚 La Spesa per la Scuola</h3>
+                        <p class="text-zinc-700 mb-3">Vai in cartoleria per comprare dei quaderni. Hai un budget di 20€, ma devi conservare 5€ per pagare la fotocopia di un libro. Ogni quaderno che ti serve costa 1,50€. Quanti quaderni puoi comprare al massimo?</p>
+                        <p class="font-mono bg-zinc-200 p-2 rounded inline-block"><strong>Equazione da risolvere:</strong> 1.50 * x + 5 = 20</p>
+                    </div>
+                    <div class="bg-teal-50 border-l-4 border-teal-500 p-5 rounded-r-lg">
+                        <h3 class="font-bold text-lg text-teal-800 mb-2">🎮 La Carta Regalo</h3>
+                        <p class="text-zinc-700 mb-3">Hai ricevuto una carta regalo da 50€ per il tuo negozio di videogiochi. Vuoi comprare un gioco che costa 38€. Con i soldi che ti rimangono sulla carta, vuoi comprare dei pacchetti di contenuti aggiuntivi che costano 2€ l'uno. Quanti pacchetti puoi acquistare?</p>
+                        <p class="font-mono bg-zinc-200 p-2 rounded inline-block"><strong>Equazione da risolvere:</strong> 38 + 2 * x = 50</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        const examples = [
+            {
+                id: 'pizzeria',
+                name: '🍕 La Pizzeria',
+                decimalPlaces: 0,
+                unit: '€',
+                variable: 'Pizze',
+                variableSymbol: 'x',
+                narrative: 'Una pizzeria chiede 10€ fissi per la consegna, più 5€ a pizza. Con un budget di 60€, quante pizze possiamo comprare?',
+                equation: {
+                    left: [{ id: 2, type: 'x', value: 5, label: 'Pizze' }, { id: 3, type: 'known', value: 10 }],
+                    right: [{ id: 1, type: 'known', value: 60 }]
+                },
+                steps: [
+                    { instruction: "Applica la Regola 1: sposta i termini noti a destra.", buttons: [{ text: "Sposta +10€ a Destra", action: "move", termId: 3 }] },
+                    { instruction: "Ora semplifica il piatto destro.", buttons: [{ text: "Calcola 60€ - 10€", action: "simplify", plate: 'right' }] },
+                    { instruction: "Applica la Regola 2: sposta il moltiplicatore `* 5` sul piatto opposto, dove diventa un divisore.", buttons: [{ text: "Mostra la Divisione", action: "setup_divide", coefficient: 5 }] },
+                    { instruction: "Ora calcola il risultato finale.", buttons: [{ text: "Calcola 50 / 5", action: "simplify", plate: 'right' }] }
+                ],
+                abstraction: {
+                    title: "Dall'Equazione Numerica alla Formula Generale",
+                    initialNumeric: "5 * x + 10 = 60",
+                    substitutions: [ "<code>60</code> → <strong>B</strong> (Budget)", "<code>10</code> → <strong>f</strong> (fisso)", "<code>5</code> → <strong>c</strong> (costo)" ],
+                    initialParametric: "c * x + f = B",
+                    steps: [ "Spostiamo <strong>f</strong> a destra:", "<code>c * x = B - f</code>", "Ora spostiamo <strong>c</strong>, che diventa un divisore:", "<code>x = (B - f) / c</code>" ],
+                    conclusion: "Questa è la nostra formula generale! È una vera e propria macchina risolvi-problemi."
+                },
+                params: [
+                    { id: 'B', label: 'Budget (B)', min: 20, max: 150, value: 60, step: 5 },
+                    { id: 'f', label: 'Costo Fisso (f)', min: 5, max: 20, value: 10, step: 1 },
+                    { id: 'c', label: 'Costo per Pizza (c)', min: 3, max: 10, value: 5, step: 0.5 }
+                ],
+                calculate: (p) => (p.B - p.f) / p.c
+            },
+            {
+                id: 'palestra',
+                name: '🏋️ La Palestra',
+                decimalPlaces: 1,
+                unit: '€',
+                variable: 'Mesi',
+                variableSymbol: 'x',
+                narrative: 'Devo confrontare i prezzi di due palestre.<br>Palestra A: 50€ di iscrizione + 20€/mese.<br>Palestra B: 30€/mese. Dopo quanti mesi la spesa è la stessa?',
+                equation: {
+                    left: [{ id: 1, type: 'known', value: 50 }, { id: 2, type: 'x', value: 20, label: 'Mesi' }],
+                    right: [{ id: 3, type: 'x', value: 30, label: 'Mesi' }]
+                },
+                steps: [
+                    { instruction: "Regola 1: Sposta i termini con 'Mesi' a sinistra.", buttons: [{ text: "Sposta +30€ Mesi a Sinistra", action: "move", termId: 3 }] },
+                    { instruction: "Ora sposta i termini noti a destra.", buttons: [{ text: "Sposta +50€ a Destra", action: "move", termId: 1 }] },
+                    { instruction: "Ben fatto. Semplifica entrambi i piatti.", buttons: [{ text: "Semplifica Tutto", action: "simplify_all" }] },
+                    { instruction: "Applica la Regola 2: sposta il moltiplicatore `* -10` sul piatto opposto, dove diventa un divisore.", buttons: [{ text: "Mostra la Divisione", action: "setup_divide", coefficient: -10 }] },
+                    { instruction: "Ora calcola il risultato finale.", buttons: [{ text: "Calcola -50 / -10", action: "simplify", plate: 'right' }] }
+                ],
+                abstraction: {
+                    title: "Creiamo la Formula del Punto di Pareggio",
+                    initialNumeric: "50 + 20*x = 30*x",
+                    substitutions: [ "<code>50</code> → <strong>I</strong> (Iscrizione)", "<code>20</code> → <strong>a</strong> (costo A)", "<code>30</code> → <strong>b</strong> (costo B)" ],
+                    initialParametric: "I + a*x = b*x",
+                    steps: [ "Spostiamo i termini:", "<code>a*x - b*x = -I</code>", "Semplifichiamo:", "<code>(a - b)*x = -I</code>", "Isoliamo <strong>x</strong>:", "<code>x = I / (b - a)</code>" ],
+                    conclusion: "Questa formula trova il pareggio per qualsiasi tariffa!"
+                },
+                params: [
+                    { id: 'I', label: 'Iscrizione A (I)', min: 0, max: 100, value: 50, step: 5 },
+                    { id: 'a', label: 'Costo Mensile A (a)', min: 10, max: 50, value: 20, step: 1 },
+                    { id: 'b', label: 'Costo Mensile B (b)', min: 10, max: 50, value: 30, step: 1 }
+                ],
+                calculate: (p) => p.b > p.a ? p.I / (p.b - p.a) : Infinity,
+                hasChart: true
+            },
+            {
+                id: 'bici',
+                name: '🚲 Noleggio Bici',
+                decimalPlaces: 1,
+                unit: '€',
+                variable: 'Ore',
+                variableSymbol: 'x',
+                narrative: "Dobbiamo confrontare i prezzi di due negozi di noleggio biciclette.<br>Noleggio A: 2€ fissi + 1€/ora.<br>Noleggio B: 0.50€ fissi + 1.50€/ora.<br>Dopo quante ore il costo è identico?",
+                equation: {
+                    left: [{ id: 1, type: 'known', value: 2 }, { id: 2, type: 'x', value: 1, label: 'Ore' }],
+                    right: [{ id: 3, type: 'known', value: 0.5 }, { id: 4, type: 'x', value: 1.5, label: 'Ore' }]
+                },
+                 steps: [
+                    { instruction: "Regola 1: Sposta i termini con 'Ore' a sinistra.", buttons: [{ text: "Sposta +1.5€ Ore a Sinistra", action: "move", termId: 4 }] },
+                    { instruction: "Ora sposta i termini noti a destra.", buttons: [{ text: "Sposta +2€ a Destra", action: "move", termId: 1 }] },
+                    { instruction: "Ben fatto. Semplifica entrambi i piatti.", buttons: [{ text: "Semplifica Tutto", action: "simplify_all" }] },
+                    { instruction: "Applica la Regola 2: sposta il moltiplicatore `* -0.5` sul piatto opposto, dove diventa un divisore.", buttons: [{ text: "Mostra la Divisione", action: "setup_divide", coefficient: -0.5 }] },
+                    { instruction: "Ora calcola il risultato finale.", buttons: [{ text: "Calcola -1.5 / -0.5", action: "simplify", plate: 'right' }] }
+                ],
+                abstraction: {
+                    title: "Creiamo la Formula del Punto di Pareggio",
+                    initialNumeric: "2 + 1*x = 0.5 + 1.5*x",
+                    substitutions: [ "<code>2</code>→<strong>a</strong>(Fisso A)", "<code>1</code>→<strong>b</strong>(Orario A)", "<code>0.5</code>→<strong>c</strong>(Fisso B)", "<code>1.5</code>→<strong>d</strong>(Orario B)" ],
+                    initialParametric: "a + b*x = c + d*x",
+                    steps: [ "Raggruppiamo i termini:", "<code>b*x - d*x = c - a</code>", "Semplifichiamo:", "<code>(b - d)*x = c - a</code>", "Isoliamo <strong>x</strong>:", "<code>x = (a - c) / (d - b)</code>" ],
+                    conclusion: "Questa formula funziona per qualsiasi tariffa di noleggio."
+                },
+                params: [
+                    { id: 'a', label: 'Fisso A (a)', min: 0, max: 5, value: 2, step: 0.5 },
+                    { id: 'b', label: 'Orario A (b)', min: 0.5, max: 3, value: 1, step: 0.1 },
+                    { id: 'c', label: 'Fisso B (c)', min: 0, max: 5, value: 0.5, step: 0.1 },
+                    { id: 'd', label: 'Orario B (d)', min: 0.5, max: 3, value: 1.5, step: 0.1 }
+                ],
+                calculate: (p) => p.d > p.b ? (p.a - p.c) / (p.d - p.b) : Infinity,
+                hasChart: true
+            },
+        ];
+
+        let currentExample = null;
+        let currentStep = 0;
+        let currentEquation = {};
+        const chartInstances = {};
+
+        const exampleButtonsContainer = document.getElementById('example-buttons');
+        const interactiveArea = document.getElementById('interactive-area');
+        const narrationDiv = document.getElementById('problem-narration');
+        const plateLeft = document.getElementById('plate-left');
+        const plateRight = document.getElementById('plate-right');
+        const equationDisplay = document.getElementById('equation-display');
+        const instructionP = document.getElementById('instruction');
+        const stepButtonsContainer = document.getElementById('step-buttons');
+        const solutionDetails = document.getElementById('solution-details');
+
+        function renderTerm(term, isSolvedState = false) {
+            const box = document.createElement('div');
+            box.className = `term-box p-3 m-1 rounded-lg text-lg font-bold text-center shadow-md ${term.type === 'x' ? 'term-box-x' : 'term-box-known'}`;
+            const unit = currentExample.unit || '';
+            const absValue = Math.abs(term.value);
+            const sign = term.value >= 0 ? '+' : '-';
+            let displayValue;
+
+            if (term.type === 'x') {
+                if (absValue === 1) {
+                    displayValue = term.label;
+                } else {
+                    displayValue = `${absValue}${unit} ${term.label}`;
+                }
+            } else { // È un termine 'known'
+                // NUOVA LOGICA: Se l'equazione è risolta, non mostrare l'unità sul piatto
+                if (isSolvedState) {
+                    displayValue = `${absValue}`;
+                } else {
+                    displayValue = `${absValue}${unit}`;
+                }
+            }
+
+            let content = `${sign} ${displayValue}`;
+            if (term.divisor) {
+                // Se è una divisione, il risultato non ha unità
+                const numeratorText = `${term.value}${unit}`;
+                content = `(${numeratorText} / ${term.divisor})`;
+            }
+            box.textContent = content;
+            return box;
+        }
+
+        function renderEquation() {
+            plateLeft.innerHTML = '';
+            plateRight.innerHTML = '';
+
+            // NUOVA LOGICA: Calcola lo stato una volta sola
+            const isSolvedState = currentExample &&
+                                  currentEquation.left.length === 1 &&
+                                  currentEquation.left[0].type === 'x' &&
+                                  currentEquation.left[0].value === 1;
+
+            currentEquation.left.forEach(term => plateLeft.appendChild(renderTerm(term, isSolvedState)));
+            currentEquation.right.forEach(term => plateRight.appendChild(renderTerm(term, isSolvedState)));
+            updateEquationDisplay();
+        }
+
+        function updateEquationDisplay() {
+            const formatPlate = (plate) => {
+                if (plate.length === 0) return '0';
+                const unit = currentExample.unit || '';
+                return plate.map((t, i) => {
+                     const sign = t.value >= 0 ? (i === 0 ? '' : ' + ') : ' - ';
+                     const absValue = Math.abs(t.value);
+                     let valueString;
+
+                    if (t.type === 'x') {
+                        if (absValue === 1) {
+                            valueString = t.label;
+                        } else {
+                            valueString = `${absValue}${unit} ${t.label}`;
+                        }
+                    } else {
+                        valueString = `${absValue}${unit}`;
+                    }
+
+                     let termStr = `${sign}${valueString}`;
+                     if (t.divisor) {
+                         const numeratorText = `${t.value}${unit}`;
+                         termStr = `(${numeratorText} / ${t.divisor})`;
+                         if (i > 0) termStr = ` + ${termStr}`;
+                     }
+                     return termStr;
+                }).join('');
+            };
+
+            let leftStr = formatPlate(currentEquation.left);
+            let rightStr = formatPlate(currentEquation.right);
+
+            // NUOVA LOGICA: Sovrascrivi la stringa destra se l'equazione è risolta
+            const isSolvedState = currentExample &&
+                                  currentEquation.left.length === 1 &&
+                                  currentEquation.left[0].type === 'x' &&
+                                  currentEquation.left[0].value === 1;
+
+            if (isSolvedState && currentEquation.right.length === 1) {
+                const rightValue = currentEquation.right[0].value;
+                rightStr = `${rightValue >= 0 ? '' : '- '}${Math.abs(rightValue)}`;
+            }
+
+            equationDisplay.textContent = `${leftStr} = ${rightStr}`;
+        }
+
+        function performAction(buttonAction) {
+            const { action, termId, plate, coefficient } = buttonAction;
+
+            if (action === 'reset') {
+                loadExample(currentExample.id);
+                return;
+            }
+
+            if (action === 'move') {
+                let term, fromPlate, toPlate;
+                ['left', 'right'].forEach(p => {
+                    const found = currentEquation[p].find(t => t.id === termId);
+                    if (found) { term = found; fromPlate = p; }
+                });
+                toPlate = fromPlate === 'left' ? 'right' : 'left';
+                currentEquation[fromPlate] = currentEquation[fromPlate].filter(t => t.id !== termId);
+                term.value *= -1;
+                currentEquation[toPlate].push(term);
+            }
+
+            if (action === 'simplify' || action === 'simplify_all') {
+                const platesToSimplify = action === 'simplify_all' ? ['left', 'right'] : [plate];
+                platesToSimplify.forEach(p => {
+                    if (currentEquation[p][0] && currentEquation[p][0].divisor) {
+                        currentEquation[p][0].value /= currentEquation[p][0].divisor;
+                        delete currentEquation[p][0].divisor;
+                    }
+                    const simplified = {};
+                    currentEquation[p].forEach(term => {
+                        const key = term.type === 'x' ? term.label : 'known';
+                        if (!simplified[key]) simplified[key] = { id: Date.now(), value: 0, type: term.type, label: term.label };
+                        simplified[key].value += term.value;
+                    });
+                    currentEquation[p] = Object.values(simplified).filter(t => t.value !== 0);
+                });
+            }
+
+            if (action === 'setup_divide') {
+                const xPlate = currentEquation.left.some(t => t.type === 'x') ? 'left' : 'right';
+                const knownPlate = xPlate === 'left' ? 'right' : 'left';
+                const xTerm = currentEquation[xPlate].find(t => t.type === 'x');
+                const knownTerm = currentEquation[knownPlate][0];
+                xTerm.value /= coefficient;
+                knownTerm.divisor = coefficient;
+            }
+
+            currentStep++;
+            renderEquation();
+            updateStep();
+        }
+
+        function updateStep() {
+            if (currentStep >= currentExample.steps.length) {
+                instructionP.textContent = "Equazione risolta! Puoi ricominciare o esplorare il 'Superpotere' nella Sezione 4.";
+                stepButtonsContainer.innerHTML = '';
+                const restartBtn = document.createElement('button');
+                restartBtn.className = "px-6 py-2 bg-zinc-500 text-white font-bold rounded-lg hover:bg-zinc-600 transition-colors";
+                restartBtn.textContent = "Ricomincia Esercizio";
+                restartBtn.onclick = () => performAction({ action: "reset" });
+                stepButtonsContainer.appendChild(restartBtn);
+                return;
+            }
+
+            const step = currentExample.steps[currentStep];
+            instructionP.textContent = step.instruction;
+            stepButtonsContainer.innerHTML = '';
+            step.buttons.forEach(buttonInfo => {
+                const btn = document.createElement('button');
+                btn.className = "px-6 py-2 bg-teal-500 text-white font-bold rounded-lg hover:bg-teal-600 transition-colors";
+                btn.textContent = buttonInfo.text;
+                btn.onclick = () => performAction(buttonInfo);
+                stepButtonsContainer.appendChild(btn);
+            });
+        }
+
+        function loadExample(exampleId) {
+            currentExample = examples.find(e => e.id === exampleId);
+            currentStep = 0;
+            currentEquation = JSON.parse(JSON.stringify(currentExample.equation));
+
+            document.querySelectorAll('#example-buttons button').forEach(b => {
+                b.classList.toggle('bg-teal-600', b.dataset.id === exampleId);
+                b.classList.toggle('text-white', b.dataset.id === exampleId);
+                b.classList.toggle('bg-white', b.dataset.id !== exampleId);
+            });
+
+            interactiveArea.classList.remove('hidden');
+            solutionDetails.style.display = 'block';
+            narrationDiv.innerHTML = currentExample.narrative;
+            solutionDetails.removeAttribute('open');
+            renderEquation();
+            updateStep();
+        }
+
+        function buildSuperpowerSection() {
+            const superpowerContainer = document.getElementById('superpower-container');
+            superpowerContainer.innerHTML = '';
+
+            examples.forEach(ex => {
+                const details = document.createElement('details');
+                details.className = 'group';
+
+                const summary = document.createElement('summary');
+                summary.className = 'list-none flex items-center justify-between cursor-pointer p-4 bg-zinc-200 hover:bg-zinc-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500';
+                summary.innerHTML = `<span class="font-semibold text-lg">${ex.name}</span>
+                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 transform group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>`;
+
+                const contentWrapper = document.createElement('div');
+                contentWrapper.className = 'mt-4 p-4 border border-zinc-200 rounded-b-lg';
+
+                const { title, initialNumeric, substitutions, initialParametric, steps, conclusion } = ex.abstraction;
+                let abstractionHTML = `<div class="max-w-4xl mx-auto mb-8 p-6 bg-orange-50 border-2 border-orange-200 rounded-lg">
+                    <h4 class="text-xl font-bold text-orange-800 mb-4">${title}</h4>
+                    <p class="mb-2">Partiamo dall'equazione numerica:</p><p class="text-center font-mono p-2 bg-zinc-200 rounded mb-4">${initialNumeric}</p>
+                    <p class="mb-2">Sostituiamo i numeri con parametri:</p><div class="flex flex-wrap gap-x-6 gap-y-2 mb-4">${substitutions.map(s => `<span>${s}</span>`).join('')}</div>
+                    <p class="mb-2">Otteniamo l'equazione con i parametri:</p><p class="text-center font-mono p-2 bg-zinc-200 rounded mb-4">${initialParametric}</p>
+                    <p class="mb-2">Risolviamola con le stesse regole:</p><div class="space-y-2 text-center mb-4">${steps.map(s => `<p>${s}</p>`).join('')}</div>
+                    <p class="font-semibold text-zinc-700">${conclusion}</p></div>`;
+
+                let paramsHTML = `<p class="text-center text-zinc-600 mb-6">Gioca con i parametri per vedere la formula in azione!</p>
+                                        <div id="params-container-${ex.id}" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 max-w-4xl mx-auto p-6 bg-zinc-50 rounded-lg"></div>`;
+
+                let resultHTML = `<div class="mt-6 text-center">
+                                    <p class="text-xl">Risultato:</p>
+                                    <p id="general-formula-display-${ex.id}" class="text-2xl font-bold font-mono p-3 bg-teal-600 text-white rounded-lg inline-block"></p>
+                                </div>`;
+
+                let chartHTML = ex.hasChart ? `<div class="mt-8"><div class="chart-container"><canvas id="comparisonChart-${ex.id}"></canvas></div></div>` : '';
+
+                contentWrapper.innerHTML = abstractionHTML + paramsHTML + resultHTML + chartHTML;
+                details.appendChild(summary);
+                details.appendChild(contentWrapper);
+                superpowerContainer.appendChild(details);
+
+                const paramsContainer = document.getElementById(`params-container-${ex.id}`);
+                ex.params.forEach(p => {
+                    const wrapper = document.createElement('div');
+                    const label = document.createElement('label');
+                    label.htmlFor = `${p.id}-${ex.id}`;
+                    label.className = "flex justify-between items-center text-md font-medium text-zinc-700 mb-1";
+                    label.innerHTML = `<span>${p.label}</span><span id="${p.id}-value-${ex.id}" class="font-bold text-teal-600">${p.value}</span>`;
+                    const slider = document.createElement('input');
+                    slider.type = 'range';
+                    slider.id = `${p.id}-${ex.id}`;
+                    slider.min = p.min; slider.max = p.max; slider.value = p.value; slider.step = p.step;
+                    slider.className = "w-full h-2 bg-zinc-200 rounded-lg appearance-none cursor-pointer param-slider";
+                    slider.oninput = () => {
+                        document.getElementById(`${p.id}-value-${ex.id}`).textContent = slider.value;
+                        updateGeneralFormula(ex.id);
+                    };
+                    wrapper.appendChild(label);
+                    wrapper.appendChild(slider);
+                    paramsContainer.appendChild(wrapper);
+                });
+
+                if (ex.hasChart) {
+                    setupChart(ex.id);
+                }
+                updateGeneralFormula(ex.id);
+            });
+        }
+
+        function updateGeneralFormula(exampleId) {
+            const ex = examples.find(e => e.id === exampleId);
+            const paramValues = {};
+            ex.params.forEach(p => {
+                paramValues[p.id] = parseFloat(document.getElementById(`${p.id}-${ex.id}`).value);
+            });
+            const result = ex.calculate(paramValues);
+
+            let resultText;
+            if (result === Infinity || result < 0 || isNaN(result)) {
+                resultText = 'Nessun pareggio';
+            } else {
+                if (ex.id === 'pizzeria') {
+                    resultText = `${Math.floor(result)} ${ex.variable}`;
+                } else {
+                    resultText = `${result.toFixed(ex.decimalPlaces)} ${ex.variable}`;
+                }
+            }
+
+            document.getElementById(`general-formula-display-${ex.id}`).innerHTML = `${ex.variableSymbol} = ${resultText}`;
+            if (ex.hasChart) {
+                updateChart(exampleId, paramValues, result);
+            }
+        }
+
+        function setupChart(exampleId) {
+            const ex = examples.find(e => e.id === exampleId);
+            const ctx = document.getElementById(`comparisonChart-${exampleId}`).getContext('2d');
+            if (chartInstances[exampleId]) {
+                chartInstances[exampleId].destroy();
+            }
+            chartInstances[exampleId] = new Chart(ctx, {
+                type: 'line', data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        title: { display: true, text: 'Confronto Costi' },
+                        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(c.parsed.y)}` } }
+                    },
+                    scales: { x: { title: { display: true, text: ex.variable }}, y: { title: { display: true, text: 'Costo Totale (€)' }} }
+                }
+            });
+        }
+
+        function updateChart(exampleId, params, pareggio) {
+            const ex = examples.find(e => e.id === exampleId);
+            const chart = chartInstances[exampleId];
+            if (!chart) return;
+
+              const maxRange = (pareggio === Infinity || isNaN(pareggio) || pareggio < 0) ? 10 : Math.max(10, Math.ceil(pareggio * 2));
+              const labels = Array.from({length: maxRange + 1}, (_, i) => i);
+
+              let dataA, dataB, labelA, labelB;
+              if(ex.id === 'palestra'){
+                  dataA = labels.map(m => params.I + params.a * m);
+                  dataB = labels.map(m => params.b * m);
+                  labelA = 'Palestra A'; labelB = 'Palestra B';
+              } else { // bici
+                  dataA = labels.map(h => params.a + params.b * h);
+                  dataB = labels.map(h => params.c + params.d * h);
+                  labelA = 'Noleggio A'; labelB = 'Noleggio B';
+              }
+
+              chart.data.labels = labels;
+              chart.data.datasets = [
+                  { label: labelA, data: dataA, borderColor: 'rgb(249, 115, 22)', backgroundColor: 'rgba(249, 115, 22, 0.5)', tension: 0.1 },
+                  { label: labelB, data: dataB, borderColor: 'rgb(20, 184, 166)', backgroundColor: 'rgba(20, 184, 166, 0.5)', tension: 0.1 },
+              ];
+
+            const annotation = {
+                type: 'line', xMin: pareggio, xMax: pareggio, borderColor: 'rgb(239, 68, 68)',
+                borderWidth: 2, borderDash: [6, 6],
+                label: { content: `Pareggio: ${pareggio.toFixed(1)} ${ex.variable}`, enabled: true, position: 'start', backgroundColor: 'rgba(239, 68, 68, 0.7)' }
+            };
+
+            if(pareggio !== Infinity && pareggio >=0 && pareggio <= maxRange && !isNaN(pareggio)){
+                  chart.options.plugins.annotation = { annotations: { line1: annotation }};
+            } else {
+                  chart.options.plugins.annotation = {};
+            }
+            chart.update();
+        }
+
+        window.onload = () => {
+            const examplesToShow = [...examples.slice(0, 1), examples[2], examples[1]];
+
+            examplesToShow.forEach(example => {
+                const button = document.createElement('button');
+                button.dataset.id = example.id;
+                button.className = 'px-6 py-3 font-semibold rounded-lg shadow-sm transition-all border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 bg-white text-zinc-700 hover:bg-teal-50';
+                button.textContent = example.name;
+                button.onclick = () => loadExample(example.id);
+                exampleButtonsContainer.appendChild(button);
+            });
+
+            buildSuperpowerSection();
+            loadExample(examplesToShow[0].id);
+        };
+    </script>
+</body>
+</html>
